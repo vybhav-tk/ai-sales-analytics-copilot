@@ -2,6 +2,8 @@
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from app.schemas import MetricExplanation
+from app.structured_llm import generate_structured
 
 import openai
 import pytest
@@ -114,3 +116,123 @@ def test_api_timeout(mock_client):
 
     with pytest.raises(llm.LLMError, match="timed out"):
         llm.generate_text("Explain revenue.")
+
+
+def test_structured_output_success(mock_client):
+    expected = MetricExplanation(
+        metric="Gross profit",
+        definition="Revenue minus cost of goods sold.",
+        formula="Revenue - COGS",
+        unit="currency",
+    )
+
+    response = mock_client.responses.create.return_value
+
+    response.output = []
+    response.output_text = expected.model_dump_json()
+
+    result = generate_structured(
+        "Explain gross profit.",
+        MetricExplanation,
+    )
+
+    assert isinstance(result.data, MetricExplanation)
+    assert result.data == expected
+    assert result.metrics.total_tokens == 52
+
+    request = mock_client.responses.create.call_args.kwargs
+    output_format = request["text"]["format"]
+
+    assert output_format["type"] == "json_schema"
+    assert output_format["strict"] is True
+    assert (
+        output_format["schema"]
+        == MetricExplanation.model_json_schema()
+    )
+
+
+def test_structured_output_refusal(mock_client):
+    response = mock_client.responses.create.return_value
+
+    response.output_text = ""
+
+    response.output = [
+        SimpleNamespace(
+            type="message",
+            content=[
+                SimpleNamespace(
+                    type="refusal",
+                    refusal="Unable to fulfill the request.",
+                )
+            ],
+        )
+    ]
+
+    with pytest.raises(llm.LLMRefusalError):
+        generate_structured(
+            "Example refused request.",
+            MetricExplanation,
+        )
+
+
+def test_structured_output_incomplete(mock_client):
+    response = mock_client.responses.create.return_value
+
+    response.status = "incomplete"
+
+    with pytest.raises(llm.LLMError, match="incomplete"):
+        generate_structured(
+            "Explain gross profit.",
+            MetricExplanation,
+        )
+
+
+@pytest.mark.parametrize(
+    "invalid_output",
+    [
+        # Missing required fields.
+        '{"metric": "Revenue"}',
+
+        # Invalid unit.
+        (
+            '{"metric":"Revenue",'
+            '"definition":"Sales income",'
+            '"formula":"SUM(revenue)",'
+            '"unit":"unknown"}'
+        ),
+
+        # Unexpected additional field.
+        (
+            '{"metric":"Revenue",'
+            '"definition":"Sales income",'
+            '"formula":"SUM(revenue)",'
+            '"unit":"currency",'
+            '"extra_field":"unexpected"}'
+        ),
+
+        # Malformed JSON.
+        "This is not valid JSON.",
+
+        # Empty required string.
+        (
+            '{"metric":"",'
+            '"definition":"Sales income",'
+            '"formula":"SUM(revenue)",'
+            '"unit":"currency"}'
+        ),
+    ],
+)
+def test_invalid_structured_output(mock_client, invalid_output):
+    response = mock_client.responses.create.return_value
+
+    response.output = []
+    response.output_text = invalid_output
+
+    with pytest.raises(
+        llm.LLMError,
+        match="schema validation",
+    ):
+        generate_structured(
+            "Explain a business metric.",
+            MetricExplanation,
+        )

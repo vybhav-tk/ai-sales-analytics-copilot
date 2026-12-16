@@ -6,6 +6,7 @@ from typing import Literal
 
 import openai
 from openai import OpenAI
+from pydantic import BaseModel
 
 from app.config import load_llm_config
 
@@ -19,11 +20,16 @@ MODEL_PRICING = {
     ),
 }
 
+
 ReasoningEffort = Literal["none", "low", "medium", "high"]
 
 
 class LLMError(RuntimeError):
     """Application-level error for LLM request failures."""
+
+
+class LLMRefusalError(LLMError):
+    """The model refused to fulfill the request."""
 
 
 @dataclass(frozen=True)
@@ -66,9 +72,14 @@ def generate_text(
     instructions: str = "You are a concise technical assistant.",
     reasoning_effort: ReasoningEffort = "none",
     max_output_tokens: int = 256,
+    response_schema: type[BaseModel] | None = None,
 ) -> LLMResult:
-    """Generate text and capture request performance metrics."""
+    """Generate text and capture request performance metrics.
 
+    Optionally constrain the output using a Pydantic schema.
+    """
+
+    # Validate request parameters.
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
 
@@ -79,8 +90,23 @@ def generate_text(
         raise ValueError("Unsupported reasoning effort.")
 
     config = load_llm_config()
+
+    # Configure optional structured output.
+    request_options = {}
+
+    if response_schema is not None:
+        request_options["text"] = {
+            "format": {
+                "type": "json_schema",
+                "name": response_schema.__name__,
+                "schema": response_schema.model_json_schema(),
+                "strict": True,
+            }
+        }
+
     start_time = perf_counter()
 
+    # Execute the OpenAI API request.
     try:
         with OpenAI(
             api_key=config.api_key,
@@ -95,10 +121,14 @@ def generate_text(
                 reasoning={"effort": reasoning_effort},
                 max_output_tokens=max_output_tokens,
                 store=False,
+                **request_options,
             )
 
+    # Handle provider-specific exceptions.
     except openai.APITimeoutError:
-        raise LLMError("OpenAI request timed out.") from None
+        raise LLMError(
+            "OpenAI request timed out."
+        ) from None
 
     except openai.APIConnectionError:
         raise LLMError(
@@ -106,10 +136,14 @@ def generate_text(
         ) from None
 
     except openai.AuthenticationError:
-        raise LLMError("Invalid OpenAI API credentials.") from None
+        raise LLMError(
+            "Invalid OpenAI API credentials."
+        ) from None
 
     except openai.PermissionDeniedError:
-        raise LLMError("OpenAI API permission denied.") from None
+        raise LLMError(
+            "OpenAI API permission denied."
+        ) from None
 
     except openai.RateLimitError:
         raise LLMError(
@@ -122,20 +156,39 @@ def generate_text(
         ) from None
 
     except openai.APIError:
-        raise LLMError("An OpenAI API error occurred.") from None
+        raise LLMError(
+            "An OpenAI API error occurred."
+        ) from None
 
     latency = perf_counter() - start_time
 
+    # Reject incomplete or unsuccessful responses.
     if response.status != "completed":
         raise LLMError(
             f"LLM response status: {response.status}."
         )
 
+    # Detect refusals in structured responses.
+    if response_schema is not None:
+        for item in response.output:
+
+            if item.type != "message":
+                continue
+
+            for content in item.content:
+
+                if content.type == "refusal":
+                    raise LLMRefusalError(
+                        "The model refused to fulfill the request."
+                    )
+
+    # Extract the generated text.
     output = response.output_text.strip()
 
     if not output:
         raise LLMError("LLM returned no text.")
 
+    # Extract token usage and estimate request cost.
     usage = response.usage
 
     if usage is not None:
@@ -148,12 +201,14 @@ def generate_text(
             input_tokens,
             output_tokens,
         )
+
     else:
         input_tokens = None
         output_tokens = None
         total_tokens = None
         cost = None
 
+    # Return the response and request metrics.
     return LLMResult(
         text=output,
         model=response.model,
@@ -166,6 +221,8 @@ def generate_text(
 
 
 def main() -> None:
+    """Run a standalone test of the LLM client."""
+
     try:
         result = generate_text(
             "What is the difference between "
@@ -193,6 +250,7 @@ def main() -> None:
             f"Estimated cost: "
             f"${result.estimated_cost_usd:.8f}"
         )
+
     else:
         print("Estimated cost: unavailable")
 
