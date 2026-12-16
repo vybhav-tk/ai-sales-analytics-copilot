@@ -40,8 +40,21 @@
 - Missing targets must not be treated as zero targets.
 - Include zero-sales distributors with positive targets.
 - Target achievement is undefined for zero targets.
-- Regional target achievement uses only distributor-month
-  combinations with positive targets.
+- Regional target achievement must use the same eligible
+  distributor-month combinations for both actual revenue
+  and target revenue.
+- Eligible distributor-month combinations have a positive target.
+- Include eligible distributors with zero sales by treating their
+  actual revenue as zero.
+- Calculate matched actual revenue by summing actual revenue
+  for eligible distributor-month combinations only.
+- Calculate matched target revenue by summing their positive targets.
+- Regional target achievement is:
+  100 * matched_actual_revenue / NULLIF(matched_target_revenue, 0)
+- Total actual revenue includes all sales, even when a target
+  is missing or zero. Report this separately from matched actual revenue.
+- Never use total actual revenue as the numerator when calculating
+  matched regional target achievement.
 - Report missing and zero-target coverage separately.
 - Current inventory refers to the single stored snapshot.
 - Use stable identifiers to break ties when exactly N
