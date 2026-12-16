@@ -54,3 +54,20 @@ def load_database_config() -> DatabaseConfig:
         user=user,
         password=get_required_env("DB_PASSWORD"),
     )
+@dataclass(frozen=True)
+class LLMConfig:
+    model: str
+    api_key: str = field(repr=False)
+
+
+def load_llm_config() -> LLMConfig:
+    load_dotenv(
+        PROJECT_ROOT / ".env",
+        override=False,
+        interpolate=False,
+    )
+
+    return LLMConfig(
+        model=get_required_env("LLM_MODEL"),
+        api_key=get_required_env("OPENAI_API_KEY"),
+    )
