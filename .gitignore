@@ -23,3 +23,6 @@ Thumbs.db
 
 # Reproducible synthetic datasets
 data/generated/
+
+# Generated LLM evaluation runs
+/evaluations/runs/
