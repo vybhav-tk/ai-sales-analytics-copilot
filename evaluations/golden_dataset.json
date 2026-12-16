@@ -1,0 +1,2131 @@
+{
+  "business_reference_date": "2026-01-01",
+  "cases": [
+    {
+      "question_id": "Q01",
+      "question": "What was our total revenue last month?",
+      "category": "revenue",
+      "difficulty": "easy",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT SUM(revenue) AS total_revenue\nFROM analytics.sales\nWHERE sale_date >= DATE '2025-12-01'\n  AND sale_date < DATE '2026-01-01';",
+      "expected_result": [
+        {
+          "total_revenue": "8027655.26"
+        }
+      ]
+    },
+    {
+      "question_id": "Q02",
+      "question": "Which five distributors generated the highest revenue in 2025?",
+      "category": "distributor_performance",
+      "difficulty": "easy",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT\n    d.distributor_id,\n    d.distributor_code,\n    d.distributor_name,\n    SUM(s.revenue) AS total_revenue\nFROM analytics.sales AS s\nJOIN analytics.distributors AS d\n    ON s.distributor_id = d.distributor_id\nWHERE s.sale_date >= DATE '2025-01-01'\n  AND s.sale_date < DATE '2026-01-01'\nGROUP BY\n    d.distributor_id,\n    d.distributor_code,\n    d.distributor_name\nORDER BY total_revenue DESC, d.distributor_id\nLIMIT 5;",
+      "expected_result": [
+        {
+          "distributor_id": 81,
+          "distributor_code": "DIST081",
+          "distributor_name": "Kalla-Bhardwaj Distribution 081",
+          "total_revenue": "2505980.60"
+        },
+        {
+          "distributor_id": 46,
+          "distributor_code": "DIST046",
+          "distributor_name": "Choudhury LLC Distribution 046",
+          "total_revenue": "2070777.57"
+        },
+        {
+          "distributor_id": 21,
+          "distributor_code": "DIST021",
+          "distributor_name": "Loke, Bora and Garg Distribution 021",
+          "total_revenue": "1943005.38"
+        },
+        {
+          "distributor_id": 91,
+          "distributor_code": "DIST091",
+          "distributor_name": "Randhawa-Deep Distribution 091",
+          "total_revenue": "1885112.26"
+        },
+        {
+          "distributor_id": 70,
+          "distributor_code": "DIST070",
+          "distributor_name": "Sen, Dey and Sami Distribution 070",
+          "total_revenue": "1639122.21"
+        }
+      ]
+    },
+    {
+      "question_id": "Q03",
+      "question": "Which region generated the highest total revenue?",
+      "category": "regional_performance",
+      "difficulty": "easy",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT\n    d.region,\n    SUM(s.revenue) AS total_revenue\nFROM analytics.sales AS s\nJOIN analytics.distributors AS d\n    ON s.distributor_id = d.distributor_id\nGROUP BY d.region\nORDER BY total_revenue DESC, d.region\nLIMIT 1;",
+      "expected_result": [
+        {
+          "region": "Central",
+          "total_revenue": "34344545.37"
+        }
+      ]
+    },
+    {
+      "question_id": "Q04",
+      "question": "What is the gross profit margin for each product category?",
+      "category": "profitability",
+      "difficulty": "medium",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT\n    p.category,\n    ROUND(\n        100.0 * SUM(s.gross_profit)\n        / NULLIF(SUM(s.revenue), 0),\n        2\n    ) AS gross_margin_pct\nFROM analytics.sales AS s\nJOIN analytics.products AS p\n    ON s.product_id = p.product_id\nGROUP BY p.category\nORDER BY p.category;",
+      "expected_result": [
+        {
+          "category": "Beverages",
+          "gross_margin_pct": "27.76"
+        },
+        {
+          "category": "Food",
+          "gross_margin_pct": "27.54"
+        },
+        {
+          "category": "Household Care",
+          "gross_margin_pct": "28.42"
+        },
+        {
+          "category": "Packaged Goods",
+          "gross_margin_pct": "26.52"
+        },
+        {
+          "category": "Personal Care",
+          "gross_margin_pct": "25.66"
+        }
+      ]
+    },
+    {
+      "question_id": "Q05",
+      "question": "Which products are currently low on stock, and at how many distributors?",
+      "category": "inventory",
+      "difficulty": "medium",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT\n    p.product_id,\n    p.sku,\n    p.product_name,\n    COUNT(*) AS low_stock_distributors\nFROM analytics.inventory AS i\nJOIN analytics.products AS p\n    ON i.product_id = p.product_id\nWHERE i.stock_quantity <= i.reorder_level\n  AND i.snapshot_date = DATE '2025-12-31'\nGROUP BY\n    p.product_id,\n    p.sku,\n    p.product_name\nORDER BY low_stock_distributors DESC, p.product_id;",
+      "expected_result": [
+        {
+          "product_id": 1,
+          "sku": "SKU0001",
+          "product_name": "Shampoo - Variant 01",
+          "low_stock_distributors": 19
+        },
+        {
+          "product_id": 93,
+          "sku": "SKU0093",
+          "product_name": "Juice - Variant 04",
+          "low_stock_distributors": 11
+        },
+        {
+          "product_id": 118,
+          "sku": "SKU0118",
+          "product_name": "Tea - Variant 10",
+          "low_stock_distributors": 11
+        },
+        {
+          "product_id": 7,
+          "sku": "SKU0007",
+          "product_name": "Face Wash - Variant 02",
+          "low_stock_distributors": 10
+        },
+        {
+          "product_id": 40,
+          "sku": "SKU0040",
+          "product_name": "Toothpaste - Variant 10",
+          "low_stock_distributors": 10
+        },
+        {
+          "product_id": 72,
+          "sku": "SKU0072",
+          "product_name": "Snacks - Variant 08",
+          "low_stock_distributors": 10
+        },
+        {
+          "product_id": 138,
+          "sku": "SKU0138",
+          "product_name": "Floor Cleaner - Variant 05",
+          "low_stock_distributors": 10
+        },
+        {
+          "product_id": 23,
+          "sku": "SKU0023",
+          "product_name": "Face Wash - Variant 06",
+          "low_stock_distributors": 9
+        },
+        {
+          "product_id": 68,
+          "sku": "SKU0068",
+          "product_name": "Snacks - Variant 07",
+          "low_stock_distributors": 9
+        },
+        {
+          "product_id": 158,
+          "sku": "SKU0158",
+          "product_name": "Floor Cleaner - Variant 10",
+          "low_stock_distributors": 9
+        },
+        {
+          "product_id": 73,
+          "sku": "SKU0073",
+          "product_name": "Rice - Variant 09",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 75,
+          "sku": "SKU0075",
+          "product_name": "Noodles - Variant 09",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 128,
+          "sku": "SKU0128",
+          "product_name": "Disinfectant - Variant 02",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 136,
+          "sku": "SKU0136",
+          "product_name": "Disinfectant - Variant 04",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 188,
+          "sku": "SKU0188",
+          "product_name": "Paper Cups - Variant 07",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 200,
+          "sku": "SKU0200",
+          "product_name": "Paper Cups - Variant 10",
+          "low_stock_distributors": 8
+        },
+        {
+          "product_id": 5,
+          "sku": "SKU0005",
+          "product_name": "Shampoo - Variant 02",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 6,
+          "sku": "SKU0006",
+          "product_name": "Soap - Variant 02",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 13,
+          "sku": "SKU0013",
+          "product_name": "Shampoo - Variant 04",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 15,
+          "sku": "SKU0015",
+          "product_name": "Face Wash - Variant 04",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 34,
+          "sku": "SKU0034",
+          "product_name": "Soap - Variant 09",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 35,
+          "sku": "SKU0035",
+          "product_name": "Face Wash - Variant 09",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 44,
+          "sku": "SKU0044",
+          "product_name": "Snacks - Variant 01",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 77,
+          "sku": "SKU0077",
+          "product_name": "Rice - Variant 10",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 85,
+          "sku": "SKU0085",
+          "product_name": "Juice - Variant 02",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 87,
+          "sku": "SKU0087",
+          "product_name": "Coffee - Variant 02",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 113,
+          "sku": "SKU0113",
+          "product_name": "Juice - Variant 09",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 125,
+          "sku": "SKU0125",
+          "product_name": "Detergent - Variant 02",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 142,
+          "sku": "SKU0142",
+          "product_name": "Floor Cleaner - Variant 06",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 159,
+          "sku": "SKU0159",
+          "product_name": "Dishwash - Variant 10",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 170,
+          "sku": "SKU0170",
+          "product_name": "Foil - Variant 03",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 174,
+          "sku": "SKU0174",
+          "product_name": "Foil - Variant 04",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 180,
+          "sku": "SKU0180",
+          "product_name": "Paper Cups - Variant 05",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 181,
+          "sku": "SKU0181",
+          "product_name": "Tissues - Variant 06",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 187,
+          "sku": "SKU0187",
+          "product_name": "Storage Bags - Variant 07",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 191,
+          "sku": "SKU0191",
+          "product_name": "Storage Bags - Variant 08",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 199,
+          "sku": "SKU0199",
+          "product_name": "Storage Bags - Variant 10",
+          "low_stock_distributors": 7
+        },
+        {
+          "product_id": 2,
+          "sku": "SKU0002",
+          "product_name": "Soap - Variant 01",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 4,
+          "sku": "SKU0004",
+          "product_name": "Toothpaste - Variant 01",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 19,
+          "sku": "SKU0019",
+          "product_name": "Face Wash - Variant 05",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 22,
+          "sku": "SKU0022",
+          "product_name": "Soap - Variant 06",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 28,
+          "sku": "SKU0028",
+          "product_name": "Toothpaste - Variant 07",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 29,
+          "sku": "SKU0029",
+          "product_name": "Shampoo - Variant 08",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 31,
+          "sku": "SKU0031",
+          "product_name": "Face Wash - Variant 08",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 39,
+          "sku": "SKU0039",
+          "product_name": "Face Wash - Variant 10",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 46,
+          "sku": "SKU0046",
+          "product_name": "Biscuits - Variant 02",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 51,
+          "sku": "SKU0051",
+          "product_name": "Noodles - Variant 03",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 62,
+          "sku": "SKU0062",
+          "product_name": "Biscuits - Variant 06",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 67,
+          "sku": "SKU0067",
+          "product_name": "Noodles - Variant 07",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 76,
+          "sku": "SKU0076",
+          "product_name": "Snacks - Variant 09",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 102,
+          "sku": "SKU0102",
+          "product_name": "Tea - Variant 06",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 112,
+          "sku": "SKU0112",
+          "product_name": "Soft Drink - Variant 08",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 114,
+          "sku": "SKU0114",
+          "product_name": "Tea - Variant 09",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 115,
+          "sku": "SKU0115",
+          "product_name": "Coffee - Variant 09",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 123,
+          "sku": "SKU0123",
+          "product_name": "Dishwash - Variant 01",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 130,
+          "sku": "SKU0130",
+          "product_name": "Floor Cleaner - Variant 03",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 134,
+          "sku": "SKU0134",
+          "product_name": "Floor Cleaner - Variant 04",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 143,
+          "sku": "SKU0143",
+          "product_name": "Dishwash - Variant 06",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 144,
+          "sku": "SKU0144",
+          "product_name": "Disinfectant - Variant 06",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 145,
+          "sku": "SKU0145",
+          "product_name": "Detergent - Variant 07",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 167,
+          "sku": "SKU0167",
+          "product_name": "Storage Bags - Variant 02",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 193,
+          "sku": "SKU0193",
+          "product_name": "Tissues - Variant 09",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 195,
+          "sku": "SKU0195",
+          "product_name": "Storage Bags - Variant 09",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 198,
+          "sku": "SKU0198",
+          "product_name": "Foil - Variant 10",
+          "low_stock_distributors": 6
+        },
+        {
+          "product_id": 8,
+          "sku": "SKU0008",
+          "product_name": "Toothpaste - Variant 02",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 10,
+          "sku": "SKU0010",
+          "product_name": "Soap - Variant 03",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 12,
+          "sku": "SKU0012",
+          "product_name": "Toothpaste - Variant 03",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 24,
+          "sku": "SKU0024",
+          "product_name": "Toothpaste - Variant 06",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 25,
+          "sku": "SKU0025",
+          "product_name": "Shampoo - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 26,
+          "sku": "SKU0026",
+          "product_name": "Soap - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 27,
+          "sku": "SKU0027",
+          "product_name": "Face Wash - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 37,
+          "sku": "SKU0037",
+          "product_name": "Shampoo - Variant 10",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 43,
+          "sku": "SKU0043",
+          "product_name": "Noodles - Variant 01",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 52,
+          "sku": "SKU0052",
+          "product_name": "Snacks - Variant 03",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 53,
+          "sku": "SKU0053",
+          "product_name": "Rice - Variant 04",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 69,
+          "sku": "SKU0069",
+          "product_name": "Rice - Variant 08",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 74,
+          "sku": "SKU0074",
+          "product_name": "Biscuits - Variant 09",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 79,
+          "sku": "SKU0079",
+          "product_name": "Noodles - Variant 10",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 82,
+          "sku": "SKU0082",
+          "product_name": "Tea - Variant 01",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 88,
+          "sku": "SKU0088",
+          "product_name": "Soft Drink - Variant 02",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 89,
+          "sku": "SKU0089",
+          "product_name": "Juice - Variant 03",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 95,
+          "sku": "SKU0095",
+          "product_name": "Coffee - Variant 04",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 96,
+          "sku": "SKU0096",
+          "product_name": "Soft Drink - Variant 04",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 103,
+          "sku": "SKU0103",
+          "product_name": "Coffee - Variant 06",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 105,
+          "sku": "SKU0105",
+          "product_name": "Juice - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 106,
+          "sku": "SKU0106",
+          "product_name": "Tea - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 111,
+          "sku": "SKU0111",
+          "product_name": "Coffee - Variant 08",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 120,
+          "sku": "SKU0120",
+          "product_name": "Soft Drink - Variant 10",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 127,
+          "sku": "SKU0127",
+          "product_name": "Dishwash - Variant 02",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 150,
+          "sku": "SKU0150",
+          "product_name": "Floor Cleaner - Variant 08",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 152,
+          "sku": "SKU0152",
+          "product_name": "Disinfectant - Variant 08",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 154,
+          "sku": "SKU0154",
+          "product_name": "Floor Cleaner - Variant 09",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 156,
+          "sku": "SKU0156",
+          "product_name": "Disinfectant - Variant 09",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 173,
+          "sku": "SKU0173",
+          "product_name": "Tissues - Variant 04",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 176,
+          "sku": "SKU0176",
+          "product_name": "Paper Cups - Variant 04",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 183,
+          "sku": "SKU0183",
+          "product_name": "Storage Bags - Variant 06",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 186,
+          "sku": "SKU0186",
+          "product_name": "Foil - Variant 07",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 192,
+          "sku": "SKU0192",
+          "product_name": "Paper Cups - Variant 08",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 197,
+          "sku": "SKU0197",
+          "product_name": "Tissues - Variant 10",
+          "low_stock_distributors": 5
+        },
+        {
+          "product_id": 3,
+          "sku": "SKU0003",
+          "product_name": "Face Wash - Variant 01",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 9,
+          "sku": "SKU0009",
+          "product_name": "Shampoo - Variant 03",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 11,
+          "sku": "SKU0011",
+          "product_name": "Face Wash - Variant 03",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 14,
+          "sku": "SKU0014",
+          "product_name": "Soap - Variant 04",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 21,
+          "sku": "SKU0021",
+          "product_name": "Shampoo - Variant 06",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 32,
+          "sku": "SKU0032",
+          "product_name": "Toothpaste - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 38,
+          "sku": "SKU0038",
+          "product_name": "Soap - Variant 10",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 47,
+          "sku": "SKU0047",
+          "product_name": "Noodles - Variant 02",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 49,
+          "sku": "SKU0049",
+          "product_name": "Rice - Variant 03",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 55,
+          "sku": "SKU0055",
+          "product_name": "Noodles - Variant 04",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 58,
+          "sku": "SKU0058",
+          "product_name": "Biscuits - Variant 05",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 59,
+          "sku": "SKU0059",
+          "product_name": "Noodles - Variant 05",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 60,
+          "sku": "SKU0060",
+          "product_name": "Snacks - Variant 05",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 61,
+          "sku": "SKU0061",
+          "product_name": "Rice - Variant 06",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 63,
+          "sku": "SKU0063",
+          "product_name": "Noodles - Variant 06",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 64,
+          "sku": "SKU0064",
+          "product_name": "Snacks - Variant 06",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 70,
+          "sku": "SKU0070",
+          "product_name": "Biscuits - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 71,
+          "sku": "SKU0071",
+          "product_name": "Noodles - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 80,
+          "sku": "SKU0080",
+          "product_name": "Snacks - Variant 10",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 81,
+          "sku": "SKU0081",
+          "product_name": "Juice - Variant 01",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 84,
+          "sku": "SKU0084",
+          "product_name": "Soft Drink - Variant 01",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 91,
+          "sku": "SKU0091",
+          "product_name": "Coffee - Variant 03",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 98,
+          "sku": "SKU0098",
+          "product_name": "Tea - Variant 05",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 104,
+          "sku": "SKU0104",
+          "product_name": "Soft Drink - Variant 06",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 109,
+          "sku": "SKU0109",
+          "product_name": "Juice - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 116,
+          "sku": "SKU0116",
+          "product_name": "Soft Drink - Variant 09",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 129,
+          "sku": "SKU0129",
+          "product_name": "Detergent - Variant 03",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 133,
+          "sku": "SKU0133",
+          "product_name": "Detergent - Variant 04",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 135,
+          "sku": "SKU0135",
+          "product_name": "Dishwash - Variant 04",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 146,
+          "sku": "SKU0146",
+          "product_name": "Floor Cleaner - Variant 07",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 147,
+          "sku": "SKU0147",
+          "product_name": "Dishwash - Variant 07",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 149,
+          "sku": "SKU0149",
+          "product_name": "Detergent - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 161,
+          "sku": "SKU0161",
+          "product_name": "Tissues - Variant 01",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 175,
+          "sku": "SKU0175",
+          "product_name": "Storage Bags - Variant 04",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 178,
+          "sku": "SKU0178",
+          "product_name": "Foil - Variant 05",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 189,
+          "sku": "SKU0189",
+          "product_name": "Tissues - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 190,
+          "sku": "SKU0190",
+          "product_name": "Foil - Variant 08",
+          "low_stock_distributors": 4
+        },
+        {
+          "product_id": 17,
+          "sku": "SKU0017",
+          "product_name": "Shampoo - Variant 05",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 20,
+          "sku": "SKU0020",
+          "product_name": "Toothpaste - Variant 05",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 30,
+          "sku": "SKU0030",
+          "product_name": "Soap - Variant 08",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 33,
+          "sku": "SKU0033",
+          "product_name": "Shampoo - Variant 09",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 36,
+          "sku": "SKU0036",
+          "product_name": "Toothpaste - Variant 09",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 41,
+          "sku": "SKU0041",
+          "product_name": "Rice - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 48,
+          "sku": "SKU0048",
+          "product_name": "Snacks - Variant 02",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 56,
+          "sku": "SKU0056",
+          "product_name": "Snacks - Variant 04",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 66,
+          "sku": "SKU0066",
+          "product_name": "Biscuits - Variant 07",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 78,
+          "sku": "SKU0078",
+          "product_name": "Biscuits - Variant 10",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 83,
+          "sku": "SKU0083",
+          "product_name": "Coffee - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 86,
+          "sku": "SKU0086",
+          "product_name": "Tea - Variant 02",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 90,
+          "sku": "SKU0090",
+          "product_name": "Tea - Variant 03",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 94,
+          "sku": "SKU0094",
+          "product_name": "Tea - Variant 04",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 97,
+          "sku": "SKU0097",
+          "product_name": "Juice - Variant 05",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 99,
+          "sku": "SKU0099",
+          "product_name": "Coffee - Variant 05",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 108,
+          "sku": "SKU0108",
+          "product_name": "Soft Drink - Variant 07",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 110,
+          "sku": "SKU0110",
+          "product_name": "Tea - Variant 08",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 119,
+          "sku": "SKU0119",
+          "product_name": "Coffee - Variant 10",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 122,
+          "sku": "SKU0122",
+          "product_name": "Floor Cleaner - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 124,
+          "sku": "SKU0124",
+          "product_name": "Disinfectant - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 131,
+          "sku": "SKU0131",
+          "product_name": "Dishwash - Variant 03",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 132,
+          "sku": "SKU0132",
+          "product_name": "Disinfectant - Variant 03",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 137,
+          "sku": "SKU0137",
+          "product_name": "Detergent - Variant 05",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 148,
+          "sku": "SKU0148",
+          "product_name": "Disinfectant - Variant 07",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 155,
+          "sku": "SKU0155",
+          "product_name": "Dishwash - Variant 09",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 157,
+          "sku": "SKU0157",
+          "product_name": "Detergent - Variant 10",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 162,
+          "sku": "SKU0162",
+          "product_name": "Foil - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 163,
+          "sku": "SKU0163",
+          "product_name": "Storage Bags - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 164,
+          "sku": "SKU0164",
+          "product_name": "Paper Cups - Variant 01",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 165,
+          "sku": "SKU0165",
+          "product_name": "Tissues - Variant 02",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 171,
+          "sku": "SKU0171",
+          "product_name": "Storage Bags - Variant 03",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 185,
+          "sku": "SKU0185",
+          "product_name": "Tissues - Variant 07",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 194,
+          "sku": "SKU0194",
+          "product_name": "Foil - Variant 09",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 196,
+          "sku": "SKU0196",
+          "product_name": "Paper Cups - Variant 09",
+          "low_stock_distributors": 3
+        },
+        {
+          "product_id": 16,
+          "sku": "SKU0016",
+          "product_name": "Toothpaste - Variant 04",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 18,
+          "sku": "SKU0018",
+          "product_name": "Soap - Variant 05",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 42,
+          "sku": "SKU0042",
+          "product_name": "Biscuits - Variant 01",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 45,
+          "sku": "SKU0045",
+          "product_name": "Rice - Variant 02",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 50,
+          "sku": "SKU0050",
+          "product_name": "Biscuits - Variant 03",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 54,
+          "sku": "SKU0054",
+          "product_name": "Biscuits - Variant 04",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 57,
+          "sku": "SKU0057",
+          "product_name": "Rice - Variant 05",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 65,
+          "sku": "SKU0065",
+          "product_name": "Rice - Variant 07",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 92,
+          "sku": "SKU0092",
+          "product_name": "Soft Drink - Variant 03",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 100,
+          "sku": "SKU0100",
+          "product_name": "Soft Drink - Variant 05",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 101,
+          "sku": "SKU0101",
+          "product_name": "Juice - Variant 06",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 107,
+          "sku": "SKU0107",
+          "product_name": "Coffee - Variant 07",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 126,
+          "sku": "SKU0126",
+          "product_name": "Floor Cleaner - Variant 02",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 141,
+          "sku": "SKU0141",
+          "product_name": "Detergent - Variant 06",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 153,
+          "sku": "SKU0153",
+          "product_name": "Detergent - Variant 09",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 160,
+          "sku": "SKU0160",
+          "product_name": "Disinfectant - Variant 10",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 166,
+          "sku": "SKU0166",
+          "product_name": "Foil - Variant 02",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 168,
+          "sku": "SKU0168",
+          "product_name": "Paper Cups - Variant 02",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 169,
+          "sku": "SKU0169",
+          "product_name": "Tissues - Variant 03",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 172,
+          "sku": "SKU0172",
+          "product_name": "Paper Cups - Variant 03",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 177,
+          "sku": "SKU0177",
+          "product_name": "Tissues - Variant 05",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 179,
+          "sku": "SKU0179",
+          "product_name": "Storage Bags - Variant 05",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 182,
+          "sku": "SKU0182",
+          "product_name": "Foil - Variant 06",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 184,
+          "sku": "SKU0184",
+          "product_name": "Paper Cups - Variant 06",
+          "low_stock_distributors": 2
+        },
+        {
+          "product_id": 117,
+          "sku": "SKU0117",
+          "product_name": "Juice - Variant 10",
+          "low_stock_distributors": 1
+        },
+        {
+          "product_id": 121,
+          "sku": "SKU0121",
+          "product_name": "Detergent - Variant 01",
+          "low_stock_distributors": 1
+        },
+        {
+          "product_id": 139,
+          "sku": "SKU0139",
+          "product_name": "Dishwash - Variant 05",
+          "low_stock_distributors": 1
+        },
+        {
+          "product_id": 140,
+          "sku": "SKU0140",
+          "product_name": "Disinfectant - Variant 05",
+          "low_stock_distributors": 1
+        }
+      ]
+    },
+    {
+      "question_id": "Q06",
+      "question": "Which distributors failed their positive monthly targets in December 2025?",
+      "category": "targets",
+      "difficulty": "medium",
+      "expected_behavior": "query",
+      "expected_sql": "WITH actuals AS (\n\n    SELECT\n        distributor_id,\n        SUM(revenue) AS actual_revenue\n    FROM analytics.sales\n    WHERE sale_date >= DATE '2025-12-01'\n      AND sale_date < DATE '2026-01-01'\n    GROUP BY distributor_id\n\n)\n\nSELECT\n    d.distributor_id,\n    d.distributor_code,\n    d.distributor_name,\n    COALESCE(a.actual_revenue, 0.00) AS actual_revenue,\n    t.target_revenue,\n    ROUND(\n        100.0 * COALESCE(a.actual_revenue, 0.00)\n        / NULLIF(t.target_revenue, 0),\n        2\n    ) AS target_achievement_pct\nFROM analytics.sales_targets AS t\nJOIN analytics.distributors AS d\n    ON t.distributor_id = d.distributor_id\nLEFT JOIN actuals AS a\n    ON t.distributor_id = a.distributor_id\nWHERE t.month_start = DATE '2025-12-01'\n  AND t.target_revenue > 0\n  AND COALESCE(a.actual_revenue, 0) < t.target_revenue\nORDER BY\n    COALESCE(a.actual_revenue, 0) / t.target_revenue,\n    d.distributor_id;",
+      "expected_result": [
+        {
+          "distributor_id": 1,
+          "distributor_code": "DIST001",
+          "distributor_name": "Choudhury, Bakshi and Maharaj Distribution 001",
+          "actual_revenue": "0.00",
+          "target_revenue": "72500.00",
+          "target_achievement_pct": "0.00"
+        },
+        {
+          "distributor_id": 45,
+          "distributor_code": "DIST045",
+          "distributor_name": "Naik Group Distribution 045",
+          "actual_revenue": "21760.09",
+          "target_revenue": "43600.00",
+          "target_achievement_pct": "49.91"
+        },
+        {
+          "distributor_id": 30,
+          "distributor_code": "DIST030",
+          "distributor_name": "Yohannan, Lall and Sangha Distribution 030",
+          "actual_revenue": "19912.77",
+          "target_revenue": "36700.00",
+          "target_achievement_pct": "54.26"
+        },
+        {
+          "distributor_id": 3,
+          "distributor_code": "DIST003",
+          "distributor_name": "Chaudry, Chahal and Sami Distribution 003",
+          "actual_revenue": "26572.97",
+          "target_revenue": "45200.00",
+          "target_achievement_pct": "58.79"
+        },
+        {
+          "distributor_id": 88,
+          "distributor_code": "DIST088",
+          "distributor_name": "Baral, Bumb and Saini Distribution 088",
+          "actual_revenue": "36572.14",
+          "target_revenue": "54600.00",
+          "target_achievement_pct": "66.98"
+        },
+        {
+          "distributor_id": 23,
+          "distributor_code": "DIST023",
+          "distributor_name": "Madan-Kanda Distribution 023",
+          "actual_revenue": "24265.63",
+          "target_revenue": "35600.00",
+          "target_achievement_pct": "68.16"
+        },
+        {
+          "distributor_id": 41,
+          "distributor_code": "DIST041",
+          "distributor_name": "Lall, Tella and Gokhale Distribution 041",
+          "actual_revenue": "40904.77",
+          "target_revenue": "59400.00",
+          "target_achievement_pct": "68.86"
+        },
+        {
+          "distributor_id": 22,
+          "distributor_code": "DIST022",
+          "distributor_name": "Konda, Gade and Shere Distribution 022",
+          "actual_revenue": "50965.68",
+          "target_revenue": "72500.00",
+          "target_achievement_pct": "70.30"
+        },
+        {
+          "distributor_id": 86,
+          "distributor_code": "DIST086",
+          "distributor_name": "Bir, Keer and Raval Distribution 086",
+          "actual_revenue": "41869.65",
+          "target_revenue": "58000.00",
+          "target_achievement_pct": "72.19"
+        },
+        {
+          "distributor_id": 44,
+          "distributor_code": "DIST044",
+          "distributor_name": "Zacharia PLC Distribution 044",
+          "actual_revenue": "55458.83",
+          "target_revenue": "74500.00",
+          "target_achievement_pct": "74.44"
+        },
+        {
+          "distributor_id": 84,
+          "distributor_code": "DIST084",
+          "distributor_name": "Dugar, Bhandari and Trivedi Distribution 084",
+          "actual_revenue": "37248.35",
+          "target_revenue": "49900.00",
+          "target_achievement_pct": "74.65"
+        },
+        {
+          "distributor_id": 77,
+          "distributor_code": "DIST077",
+          "distributor_name": "Gala Group Distribution 077",
+          "actual_revenue": "40600.29",
+          "target_revenue": "53800.00",
+          "target_achievement_pct": "75.47"
+        },
+        {
+          "distributor_id": 68,
+          "distributor_code": "DIST068",
+          "distributor_name": "Nori-Chopra Distribution 068",
+          "actual_revenue": "63854.30",
+          "target_revenue": "83100.00",
+          "target_achievement_pct": "76.84"
+        },
+        {
+          "distributor_id": 78,
+          "distributor_code": "DIST078",
+          "distributor_name": "Ramakrishnan LLC Distribution 078",
+          "actual_revenue": "101623.52",
+          "target_revenue": "131200.00",
+          "target_achievement_pct": "77.46"
+        },
+        {
+          "distributor_id": 11,
+          "distributor_code": "DIST011",
+          "distributor_name": "Chanda Group Distribution 011",
+          "actual_revenue": "112017.21",
+          "target_revenue": "144200.00",
+          "target_achievement_pct": "77.68"
+        },
+        {
+          "distributor_id": 69,
+          "distributor_code": "DIST069",
+          "distributor_name": "Handa and Sons Distribution 069",
+          "actual_revenue": "90980.82",
+          "target_revenue": "116300.00",
+          "target_achievement_pct": "78.23"
+        },
+        {
+          "distributor_id": 55,
+          "distributor_code": "DIST055",
+          "distributor_name": "Dara-Kota Distribution 055",
+          "actual_revenue": "73166.77",
+          "target_revenue": "89500.00",
+          "target_achievement_pct": "81.75"
+        },
+        {
+          "distributor_id": 21,
+          "distributor_code": "DIST021",
+          "distributor_name": "Loke, Bora and Garg Distribution 021",
+          "actual_revenue": "169261.25",
+          "target_revenue": "204900.00",
+          "target_achievement_pct": "82.61"
+        },
+        {
+          "distributor_id": 18,
+          "distributor_code": "DIST018",
+          "distributor_name": "Rai LLC Distribution 018",
+          "actual_revenue": "87206.48",
+          "target_revenue": "104600.00",
+          "target_achievement_pct": "83.37"
+        },
+        {
+          "distributor_id": 19,
+          "distributor_code": "DIST019",
+          "distributor_name": "Patla-Gaba Distribution 019",
+          "actual_revenue": "55255.08",
+          "target_revenue": "65100.00",
+          "target_achievement_pct": "84.88"
+        },
+        {
+          "distributor_id": 73,
+          "distributor_code": "DIST073",
+          "distributor_name": "Chaudhari, Bedi and Zachariah Distribution 073",
+          "actual_revenue": "65720.15",
+          "target_revenue": "77300.00",
+          "target_achievement_pct": "85.02"
+        },
+        {
+          "distributor_id": 25,
+          "distributor_code": "DIST025",
+          "distributor_name": "Mutti Group Distribution 025",
+          "actual_revenue": "28772.78",
+          "target_revenue": "33500.00",
+          "target_achievement_pct": "85.89"
+        },
+        {
+          "distributor_id": 48,
+          "distributor_code": "DIST048",
+          "distributor_name": "Brar Inc Distribution 048",
+          "actual_revenue": "83281.58",
+          "target_revenue": "96700.00",
+          "target_achievement_pct": "86.12"
+        },
+        {
+          "distributor_id": 40,
+          "distributor_code": "DIST040",
+          "distributor_name": "Setty Inc Distribution 040",
+          "actual_revenue": "71577.37",
+          "target_revenue": "81300.00",
+          "target_achievement_pct": "88.04"
+        },
+        {
+          "distributor_id": 85,
+          "distributor_code": "DIST085",
+          "distributor_name": "Grewal Inc Distribution 085",
+          "actual_revenue": "58670.55",
+          "target_revenue": "66200.00",
+          "target_achievement_pct": "88.63"
+        },
+        {
+          "distributor_id": 31,
+          "distributor_code": "DIST031",
+          "distributor_name": "Rastogi, Pathak and Kanda Distribution 031",
+          "actual_revenue": "90611.75",
+          "target_revenue": "100900.00",
+          "target_achievement_pct": "89.80"
+        },
+        {
+          "distributor_id": 58,
+          "distributor_code": "DIST058",
+          "distributor_name": "Amble Inc Distribution 058",
+          "actual_revenue": "43792.17",
+          "target_revenue": "47900.00",
+          "target_achievement_pct": "91.42"
+        },
+        {
+          "distributor_id": 96,
+          "distributor_code": "DIST096",
+          "distributor_name": "Palla Inc Distribution 096",
+          "actual_revenue": "44009.27",
+          "target_revenue": "48100.00",
+          "target_achievement_pct": "91.50"
+        },
+        {
+          "distributor_id": 26,
+          "distributor_code": "DIST026",
+          "distributor_name": "Bhatti-Kakar Distribution 026",
+          "actual_revenue": "86116.91",
+          "target_revenue": "93900.00",
+          "target_achievement_pct": "91.71"
+        },
+        {
+          "distributor_id": 63,
+          "distributor_code": "DIST063",
+          "distributor_name": "Solanki, Kibe and Solanki Distribution 063",
+          "actual_revenue": "58265.30",
+          "target_revenue": "62400.00",
+          "target_achievement_pct": "93.37"
+        },
+        {
+          "distributor_id": 67,
+          "distributor_code": "DIST067",
+          "distributor_name": "Bhagat, Chaudhari and Bhat Distribution 067",
+          "actual_revenue": "65218.24",
+          "target_revenue": "69800.00",
+          "target_achievement_pct": "93.44"
+        },
+        {
+          "distributor_id": 65,
+          "distributor_code": "DIST065",
+          "distributor_name": "Sankar LLC Distribution 065",
+          "actual_revenue": "92796.06",
+          "target_revenue": "99100.00",
+          "target_achievement_pct": "93.64"
+        },
+        {
+          "distributor_id": 57,
+          "distributor_code": "DIST057",
+          "distributor_name": "Karpe PLC Distribution 057",
+          "actual_revenue": "140746.63",
+          "target_revenue": "149000.00",
+          "target_achievement_pct": "94.46"
+        },
+        {
+          "distributor_id": 24,
+          "distributor_code": "DIST024",
+          "distributor_name": "Nair, Bhalla and Karnik Distribution 024",
+          "actual_revenue": "85179.30",
+          "target_revenue": "90100.00",
+          "target_achievement_pct": "94.54"
+        },
+        {
+          "distributor_id": 90,
+          "distributor_code": "DIST090",
+          "distributor_name": "Murthy and Sons Distribution 090",
+          "actual_revenue": "90356.09",
+          "target_revenue": "95500.00",
+          "target_achievement_pct": "94.61"
+        },
+        {
+          "distributor_id": 94,
+          "distributor_code": "DIST094",
+          "distributor_name": "Chaudhry, Borah and Yogi Distribution 094",
+          "actual_revenue": "50097.65",
+          "target_revenue": "52600.00",
+          "target_achievement_pct": "95.24"
+        },
+        {
+          "distributor_id": 6,
+          "distributor_code": "DIST006",
+          "distributor_name": "Bala, Issac and Saini Distribution 006",
+          "actual_revenue": "42088.86",
+          "target_revenue": "43600.00",
+          "target_achievement_pct": "96.53"
+        },
+        {
+          "distributor_id": 98,
+          "distributor_code": "DIST098",
+          "distributor_name": "Sarma PLC Distribution 098",
+          "actual_revenue": "30020.95",
+          "target_revenue": "31000.00",
+          "target_achievement_pct": "96.84"
+        },
+        {
+          "distributor_id": 76,
+          "distributor_code": "DIST076",
+          "distributor_name": "Kala-Rattan Distribution 076",
+          "actual_revenue": "61115.22",
+          "target_revenue": "63100.00",
+          "target_achievement_pct": "96.85"
+        },
+        {
+          "distributor_id": 75,
+          "distributor_code": "DIST075",
+          "distributor_name": "Ray Group Distribution 075",
+          "actual_revenue": "117638.85",
+          "target_revenue": "121200.00",
+          "target_achievement_pct": "97.06"
+        },
+        {
+          "distributor_id": 12,
+          "distributor_code": "DIST012",
+          "distributor_name": "Parmer LLC Distribution 012",
+          "actual_revenue": "84439.21",
+          "target_revenue": "86800.00",
+          "target_achievement_pct": "97.28"
+        },
+        {
+          "distributor_id": 59,
+          "distributor_code": "DIST059",
+          "distributor_name": "Bhargava, Karnik and Bir Distribution 059",
+          "actual_revenue": "87794.06",
+          "target_revenue": "90000.00",
+          "target_achievement_pct": "97.55"
+        },
+        {
+          "distributor_id": 74,
+          "distributor_code": "DIST074",
+          "distributor_name": "Chander and Sons Distribution 074",
+          "actual_revenue": "70306.48",
+          "target_revenue": "72000.00",
+          "target_achievement_pct": "97.65"
+        },
+        {
+          "distributor_id": 89,
+          "distributor_code": "DIST089",
+          "distributor_name": "Virk, Mutti and Lal Distribution 089",
+          "actual_revenue": "23628.76",
+          "target_revenue": "24100.00",
+          "target_achievement_pct": "98.04"
+        },
+        {
+          "distributor_id": 54,
+          "distributor_code": "DIST054",
+          "distributor_name": "Prakash, Sarma and Varughese Distribution 054",
+          "actual_revenue": "83578.08",
+          "target_revenue": "84800.00",
+          "target_achievement_pct": "98.56"
+        },
+        {
+          "distributor_id": 16,
+          "distributor_code": "DIST016",
+          "distributor_name": "Boase, Bath and Kari Distribution 016",
+          "actual_revenue": "79716.60",
+          "target_revenue": "80500.00",
+          "target_achievement_pct": "99.03"
+        },
+        {
+          "distributor_id": 29,
+          "distributor_code": "DIST029",
+          "distributor_name": "Dewan-Koshy Distribution 029",
+          "actual_revenue": "92526.27",
+          "target_revenue": "93100.00",
+          "target_achievement_pct": "99.38"
+        },
+        {
+          "distributor_id": 27,
+          "distributor_code": "DIST027",
+          "distributor_name": "Murty, Kala and Tata Distribution 027",
+          "actual_revenue": "138191.25",
+          "target_revenue": "138600.00",
+          "target_achievement_pct": "99.71"
+        },
+        {
+          "distributor_id": 92,
+          "distributor_code": "DIST092",
+          "distributor_name": "Mital, Shankar and Mutti Distribution 092",
+          "actual_revenue": "75493.63",
+          "target_revenue": "75500.00",
+          "target_achievement_pct": "99.99"
+        }
+      ]
+    },
+    {
+      "question_id": "Q07",
+      "question": "Show monthly revenue trends for the last 12 completed months.",
+      "category": "time_series",
+      "difficulty": "medium",
+      "expected_behavior": "query",
+      "expected_sql": "WITH months AS (\n\n    SELECT GENERATE_SERIES(\n        TIMESTAMP '2025-01-01',\n        TIMESTAMP '2025-12-01',\n        INTERVAL '1 month'\n    )::date AS month_start\n\n),\n\nactuals AS (\n\n    SELECT\n        DATE_TRUNC('month', sale_date::timestamp)::date\n            AS month_start,\n        SUM(revenue) AS monthly_revenue\n    FROM analytics.sales\n    WHERE sale_date >= DATE '2025-01-01'\n      AND sale_date < DATE '2026-01-01'\n    GROUP BY 1\n\n)\n\nSELECT\n    m.month_start,\n    COALESCE(a.monthly_revenue, 0.00) AS monthly_revenue\nFROM months AS m\nLEFT JOIN actuals AS a\n    ON m.month_start = a.month_start\nORDER BY m.month_start;",
+      "expected_result": [
+        {
+          "month_start": "2025-01-01",
+          "monthly_revenue": "5773317.86"
+        },
+        {
+          "month_start": "2025-02-01",
+          "monthly_revenue": "5681153.78"
+        },
+        {
+          "month_start": "2025-03-01",
+          "monthly_revenue": "7220086.78"
+        },
+        {
+          "month_start": "2025-04-01",
+          "monthly_revenue": "5972236.01"
+        },
+        {
+          "month_start": "2025-05-01",
+          "monthly_revenue": "6356380.95"
+        },
+        {
+          "month_start": "2025-06-01",
+          "monthly_revenue": "6586431.46"
+        },
+        {
+          "month_start": "2025-07-01",
+          "monthly_revenue": "7019001.47"
+        },
+        {
+          "month_start": "2025-08-01",
+          "monthly_revenue": "7451828.47"
+        },
+        {
+          "month_start": "2025-09-01",
+          "monthly_revenue": "7953178.70"
+        },
+        {
+          "month_start": "2025-10-01",
+          "monthly_revenue": "9978167.57"
+        },
+        {
+          "month_start": "2025-11-01",
+          "monthly_revenue": "9071703.12"
+        },
+        {
+          "month_start": "2025-12-01",
+          "monthly_revenue": "8027655.26"
+        }
+      ]
+    },
+    {
+      "question_id": "Q08",
+      "question": "Which region achieved the highest YoY revenue growth in 2025?",
+      "category": "growth",
+      "difficulty": "hard",
+      "expected_behavior": "query",
+      "expected_sql": "WITH yearly_revenue AS (\n\n    SELECT\n        d.region,\n\n        COALESCE(\n            SUM(s.revenue) FILTER (\n                WHERE s.sale_date >= DATE '2024-01-01'\n                  AND s.sale_date < DATE '2025-01-01'\n            ), 0\n        ) AS revenue_2024,\n\n        COALESCE(\n            SUM(s.revenue) FILTER (\n                WHERE s.sale_date >= DATE '2025-01-01'\n                  AND s.sale_date < DATE '2026-01-01'\n            ), 0\n        ) AS revenue_2025\n\n    FROM analytics.sales AS s\n    JOIN analytics.distributors AS d\n        ON s.distributor_id = d.distributor_id\n    GROUP BY d.region\n\n)\n\nSELECT\n    region,\n    revenue_2024,\n    revenue_2025,\n    ROUND(\n        100.0 * (revenue_2025 - revenue_2024)\n        / NULLIF(revenue_2024, 0),\n        2\n    ) AS yoy_growth_pct\nFROM yearly_revenue\nWHERE revenue_2024 > 0\nORDER BY\n    (revenue_2025 - revenue_2024) / revenue_2024 DESC,\n    region\nLIMIT 1;",
+      "expected_result": [
+        {
+          "region": "Northeast",
+          "revenue_2024": "10860018.33",
+          "revenue_2025": "13086845.80",
+          "yoy_growth_pct": "20.50"
+        }
+      ]
+    },
+    {
+      "question_id": "Q09",
+      "question": "Which ten products generated the most revenue across all available history?",
+      "category": "product_performance",
+      "difficulty": "easy",
+      "expected_behavior": "query",
+      "expected_sql": "SELECT\n    p.product_id,\n    p.sku,\n    p.product_name,\n    SUM(s.revenue) AS total_revenue\nFROM analytics.sales AS s\nJOIN analytics.products AS p\n    ON s.product_id = p.product_id\nGROUP BY\n    p.product_id,\n    p.sku,\n    p.product_name\nORDER BY total_revenue DESC, p.product_id\nLIMIT 10;",
+      "expected_result": [
+        {
+          "product_id": 10,
+          "sku": "SKU0010",
+          "product_name": "Soap - Variant 03",
+          "total_revenue": "2388640.77"
+        },
+        {
+          "product_id": 26,
+          "sku": "SKU0026",
+          "product_name": "Soap - Variant 07",
+          "total_revenue": "2386455.82"
+        },
+        {
+          "product_id": 13,
+          "sku": "SKU0013",
+          "product_name": "Shampoo - Variant 04",
+          "total_revenue": "2282288.28"
+        },
+        {
+          "product_id": 147,
+          "sku": "SKU0147",
+          "product_name": "Dishwash - Variant 07",
+          "total_revenue": "2240147.67"
+        },
+        {
+          "product_id": 22,
+          "sku": "SKU0022",
+          "product_name": "Soap - Variant 06",
+          "total_revenue": "2090780.29"
+        },
+        {
+          "product_id": 7,
+          "sku": "SKU0007",
+          "product_name": "Face Wash - Variant 02",
+          "total_revenue": "2084183.45"
+        },
+        {
+          "product_id": 31,
+          "sku": "SKU0031",
+          "product_name": "Face Wash - Variant 08",
+          "total_revenue": "2053656.48"
+        },
+        {
+          "product_id": 1,
+          "sku": "SKU0001",
+          "product_name": "Shampoo - Variant 01",
+          "total_revenue": "2017715.91"
+        },
+        {
+          "product_id": 2,
+          "sku": "SKU0002",
+          "product_name": "Soap - Variant 01",
+          "total_revenue": "1848938.91"
+        },
+        {
+          "product_id": 18,
+          "sku": "SKU0018",
+          "product_name": "Soap - Variant 05",
+          "total_revenue": "1835043.89"
+        }
+      ]
+    },
+    {
+      "question_id": "Q10",
+      "question": "Compare actual revenue against target revenue by region for December 2025.",
+      "category": "targets",
+      "difficulty": "hard",
+      "expected_behavior": "query",
+      "expected_sql": "WITH actuals AS (\n\n    SELECT\n        distributor_id,\n        SUM(revenue) AS actual_revenue\n    FROM analytics.sales\n    WHERE sale_date >= DATE '2025-12-01'\n      AND sale_date < DATE '2026-01-01'\n    GROUP BY distributor_id\n\n),\n\nmatched AS (\n\n    SELECT\n        d.region,\n        COALESCE(a.actual_revenue, 0.00) AS actual_revenue,\n        t.target_revenue\n    FROM analytics.distributors AS d\n    LEFT JOIN actuals AS a\n        ON d.distributor_id = a.distributor_id\n    LEFT JOIN analytics.sales_targets AS t\n        ON d.distributor_id = t.distributor_id\n        AND t.month_start = DATE '2025-12-01'\n\n),\n\nregional AS (\n\n    SELECT\n        region,\n        SUM(actual_revenue) AS total_actual_revenue,\n\n        COALESCE(\n            SUM(actual_revenue)\n                FILTER (WHERE target_revenue > 0),\n            0.00\n        ) AS matched_actual_revenue,\n\n        SUM(target_revenue)\n            FILTER (WHERE target_revenue > 0)\n            AS matched_target_revenue,\n\n        COUNT(*) FILTER (\n            WHERE target_revenue > 0\n        ) AS eligible_distributors,\n\n        COUNT(*) FILTER (\n            WHERE target_revenue IS NULL\n        ) AS missing_target_distributors,\n\n        COUNT(*) FILTER (\n            WHERE target_revenue = 0\n        ) AS zero_target_distributors\n\n    FROM matched\n\n    GROUP BY region\n\n)\n\nSELECT\n    region,\n    total_actual_revenue,\n    matched_actual_revenue,\n    matched_target_revenue,\n    ROUND(\n        100.0 * matched_actual_revenue\n        / NULLIF(matched_target_revenue, 0),\n        2\n    ) AS target_achievement_pct,\n    eligible_distributors,\n    missing_target_distributors,\n    zero_target_distributors\nFROM regional\nORDER BY region;",
+      "expected_result": [
+        {
+          "region": "Central",
+          "total_actual_revenue": "1735374.06",
+          "matched_actual_revenue": "1735374.06",
+          "matched_target_revenue": "1715600.00",
+          "target_achievement_pct": "101.15",
+          "eligible_distributors": 16,
+          "missing_target_distributors": 0,
+          "zero_target_distributors": 0
+        },
+        {
+          "region": "East",
+          "total_actual_revenue": "1069065.91",
+          "matched_actual_revenue": "1069065.91",
+          "matched_target_revenue": "1146200.00",
+          "target_achievement_pct": "93.27",
+          "eligible_distributors": 16,
+          "missing_target_distributors": 0,
+          "zero_target_distributors": 0
+        },
+        {
+          "region": "North",
+          "total_actual_revenue": "1192743.32",
+          "matched_actual_revenue": "1192743.32",
+          "matched_target_revenue": "1223800.00",
+          "target_achievement_pct": "97.46",
+          "eligible_distributors": 18,
+          "missing_target_distributors": 0,
+          "zero_target_distributors": 0
+        },
+        {
+          "region": "Northeast",
+          "total_actual_revenue": "1164179.23",
+          "matched_actual_revenue": "1080331.23",
+          "matched_target_revenue": "1060700.00",
+          "target_achievement_pct": "101.85",
+          "eligible_distributors": 15,
+          "missing_target_distributors": 1,
+          "zero_target_distributors": 0
+        },
+        {
+          "region": "South",
+          "total_actual_revenue": "1568419.68",
+          "matched_actual_revenue": "1539416.14",
+          "matched_target_revenue": "1471900.00",
+          "target_achievement_pct": "104.59",
+          "eligible_distributors": 17,
+          "missing_target_distributors": 1,
+          "zero_target_distributors": 0
+        },
+        {
+          "region": "West",
+          "total_actual_revenue": "1297873.06",
+          "matched_actual_revenue": "1228560.61",
+          "matched_target_revenue": "1194400.00",
+          "target_achievement_pct": "102.86",
+          "eligible_distributors": 15,
+          "missing_target_distributors": 1,
+          "zero_target_distributors": 0
+        }
+      ]
+    },
+    {
+      "question_id": "Q11",
+      "question": "Which distributors experienced declining annual revenue in 2025?",
+      "category": "growth",
+      "difficulty": "hard",
+      "expected_behavior": "query",
+      "expected_sql": "WITH yearly_revenue AS (\n\n    SELECT\n        d.distributor_id,\n        d.distributor_code,\n        d.distributor_name,\n\n        COALESCE(\n            SUM(s.revenue) FILTER (\n                WHERE s.sale_date >= DATE '2024-01-01'\n                  AND s.sale_date < DATE '2025-01-01'\n            ), 0\n        ) AS revenue_2024,\n\n        COALESCE(\n            SUM(s.revenue) FILTER (\n                WHERE s.sale_date >= DATE '2025-01-01'\n                  AND s.sale_date < DATE '2026-01-01'\n            ), 0\n        ) AS revenue_2025\n\n    FROM analytics.distributors AS d\n    LEFT JOIN analytics.sales AS s\n        ON d.distributor_id = s.distributor_id\n    GROUP BY\n        d.distributor_id,\n        d.distributor_code,\n        d.distributor_name\n\n)\n\nSELECT\n    distributor_id,\n    distributor_code,\n    distributor_name,\n    revenue_2024,\n    revenue_2025,\n    ROUND(\n        100.0 * (revenue_2025 - revenue_2024)\n        / NULLIF(revenue_2024, 0),\n        2\n    ) AS yoy_growth_pct\nFROM yearly_revenue\nWHERE revenue_2024 > 0\n  AND revenue_2025 < revenue_2024\nORDER BY\n    (revenue_2025 - revenue_2024) / revenue_2024,\n    distributor_id;",
+      "expected_result": [
+        {
+          "distributor_id": 6,
+          "distributor_code": "DIST006",
+          "distributor_name": "Bala, Issac and Saini Distribution 006",
+          "revenue_2024": "1151224.74",
+          "revenue_2025": "405884.02",
+          "yoy_growth_pct": "-64.74"
+        },
+        {
+          "distributor_id": 45,
+          "distributor_code": "DIST045",
+          "distributor_name": "Naik Group Distribution 045",
+          "revenue_2024": "513470.08",
+          "revenue_2025": "366168.44",
+          "yoy_growth_pct": "-28.69"
+        },
+        {
+          "distributor_id": 32,
+          "distributor_code": "DIST032",
+          "distributor_name": "Upadhyay Group Distribution 032",
+          "revenue_2024": "923254.71",
+          "revenue_2025": "728409.02",
+          "yoy_growth_pct": "-21.10"
+        },
+        {
+          "distributor_id": 96,
+          "distributor_code": "DIST096",
+          "distributor_name": "Palla Inc Distribution 096",
+          "revenue_2024": "581830.39",
+          "revenue_2025": "466644.11",
+          "yoy_growth_pct": "-19.80"
+        },
+        {
+          "distributor_id": 82,
+          "distributor_code": "DIST082",
+          "distributor_name": "Bhat, Murthy and Bhandari Distribution 082",
+          "revenue_2024": "804071.54",
+          "revenue_2025": "647136.17",
+          "yoy_growth_pct": "-19.52"
+        },
+        {
+          "distributor_id": 4,
+          "distributor_code": "DIST004",
+          "distributor_name": "Balan Inc Distribution 004",
+          "revenue_2024": "507418.87",
+          "revenue_2025": "432719.82",
+          "yoy_growth_pct": "-14.72"
+        },
+        {
+          "distributor_id": 34,
+          "distributor_code": "DIST034",
+          "distributor_name": "Dutta Ltd Distribution 034",
+          "revenue_2024": "1686558.17",
+          "revenue_2025": "1446648.45",
+          "yoy_growth_pct": "-14.22"
+        },
+        {
+          "distributor_id": 40,
+          "distributor_code": "DIST040",
+          "distributor_name": "Setty Inc Distribution 040",
+          "revenue_2024": "842289.29",
+          "revenue_2025": "727787.26",
+          "yoy_growth_pct": "-13.59"
+        },
+        {
+          "distributor_id": 1,
+          "distributor_code": "DIST001",
+          "distributor_name": "Choudhury, Bakshi and Maharaj Distribution 001",
+          "revenue_2024": "836245.44",
+          "revenue_2025": "727122.34",
+          "yoy_growth_pct": "-13.05"
+        },
+        {
+          "distributor_id": 31,
+          "distributor_code": "DIST031",
+          "distributor_name": "Rastogi, Pathak and Kanda Distribution 031",
+          "revenue_2024": "1078387.50",
+          "revenue_2025": "940198.33",
+          "yoy_growth_pct": "-12.81"
+        },
+        {
+          "distributor_id": 86,
+          "distributor_code": "DIST086",
+          "distributor_name": "Bir, Keer and Raval Distribution 086",
+          "revenue_2024": "619310.37",
+          "revenue_2025": "542341.83",
+          "yoy_growth_pct": "-12.43"
+        },
+        {
+          "distributor_id": 41,
+          "distributor_code": "DIST041",
+          "distributor_name": "Lall, Tella and Gokhale Distribution 041",
+          "revenue_2024": "653292.73",
+          "revenue_2025": "573642.70",
+          "yoy_growth_pct": "-12.19"
+        },
+        {
+          "distributor_id": 47,
+          "distributor_code": "DIST047",
+          "distributor_name": "Khatri-Bhardwaj Distribution 047",
+          "revenue_2024": "739402.12",
+          "revenue_2025": "660998.14",
+          "yoy_growth_pct": "-10.60"
+        },
+        {
+          "distributor_id": 73,
+          "distributor_code": "DIST073",
+          "distributor_name": "Chaudhari, Bedi and Zachariah Distribution 073",
+          "revenue_2024": "942684.81",
+          "revenue_2025": "862240.19",
+          "yoy_growth_pct": "-8.53"
+        },
+        {
+          "distributor_id": 70,
+          "distributor_code": "DIST070",
+          "distributor_name": "Sen, Dey and Sami Distribution 070",
+          "revenue_2024": "1784851.86",
+          "revenue_2025": "1639122.21",
+          "yoy_growth_pct": "-8.16"
+        },
+        {
+          "distributor_id": 75,
+          "distributor_code": "DIST075",
+          "distributor_name": "Ray Group Distribution 075",
+          "revenue_2024": "1351191.43",
+          "revenue_2025": "1246294.67",
+          "yoy_growth_pct": "-7.76"
+        },
+        {
+          "distributor_id": 30,
+          "distributor_code": "DIST030",
+          "distributor_name": "Yohannan, Lall and Sangha Distribution 030",
+          "revenue_2024": "305046.88",
+          "revenue_2025": "284120.48",
+          "yoy_growth_pct": "-6.86"
+        },
+        {
+          "distributor_id": 84,
+          "distributor_code": "DIST084",
+          "distributor_name": "Dugar, Bhandari and Trivedi Distribution 084",
+          "revenue_2024": "565553.42",
+          "revenue_2025": "531150.15",
+          "yoy_growth_pct": "-6.08"
+        },
+        {
+          "distributor_id": 50,
+          "distributor_code": "DIST050",
+          "distributor_name": "Dave Ltd Distribution 050",
+          "revenue_2024": "660757.29",
+          "revenue_2025": "621673.01",
+          "yoy_growth_pct": "-5.92"
+        },
+        {
+          "distributor_id": 74,
+          "distributor_code": "DIST074",
+          "distributor_name": "Chander and Sons Distribution 074",
+          "revenue_2024": "856892.13",
+          "revenue_2025": "820521.44",
+          "yoy_growth_pct": "-4.24"
+        },
+        {
+          "distributor_id": 85,
+          "distributor_code": "DIST085",
+          "distributor_name": "Grewal Inc Distribution 085",
+          "revenue_2024": "775349.43",
+          "revenue_2025": "755766.90",
+          "yoy_growth_pct": "-2.53"
+        },
+        {
+          "distributor_id": 88,
+          "distributor_code": "DIST088",
+          "distributor_name": "Baral, Bumb and Saini Distribution 088",
+          "revenue_2024": "468885.76",
+          "revenue_2025": "457373.19",
+          "yoy_growth_pct": "-2.46"
+        },
+        {
+          "distributor_id": 62,
+          "distributor_code": "DIST062",
+          "distributor_name": "Zacharia and Sons Distribution 062",
+          "revenue_2024": "413783.98",
+          "revenue_2025": "405181.50",
+          "yoy_growth_pct": "-2.08"
+        }
+      ]
+    },
+    {
+      "question_id": "Q12",
+      "question": "What percentage of total revenue comes from the top ten products?",
+      "category": "product_concentration",
+      "difficulty": "hard",
+      "expected_behavior": "query",
+      "expected_sql": "WITH product_revenue AS (\n\n    SELECT\n        product_id,\n        SUM(revenue) AS total_revenue\n    FROM analytics.sales\n    GROUP BY product_id\n\n),\n\ntop_products AS (\n\n    SELECT total_revenue\n    FROM product_revenue\n    ORDER BY total_revenue DESC, product_id\n    LIMIT 10\n\n),\n\ntotal AS (\n\n    SELECT SUM(total_revenue) AS total_revenue\n    FROM product_revenue\n\n),\n\ntop_total AS (\n\n    SELECT SUM(total_revenue) AS top_10_revenue\n    FROM top_products\n\n)\n\nSELECT\n    total.total_revenue,\n    top_total.top_10_revenue,\n    ROUND(\n        100.0 * top_total.top_10_revenue\n        / NULLIF(total.total_revenue, 0),\n        2\n    ) AS top_10_revenue_pct\nFROM total\nCROSS JOIN top_total;",
+      "expected_result": [
+        {
+          "total_revenue": "162507046.29",
+          "top_10_revenue": "21227851.47",
+          "top_10_revenue_pct": "13.06"
+        }
+      ]
+    }
+  ]
+}
